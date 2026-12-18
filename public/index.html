@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Spotbook</title>
+<meta name="description" content="Private map of your spots">
+<meta name="theme-color" content="#0d0d0f">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spotbook">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div id="app">
+  <!-- Top filter bar -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Search spots" autocomplete="off" enterkeyhint="search">
+      </label>
+      <button id="filterBtn" class="icon-btn" aria-label="Filters" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        <span id="filterCount" class="dot-count" hidden></span>
+      </button>
+      <div class="seg view-toggle" role="tablist">
+        <button id="viewMap" class="active" role="tab" aria-selected="true">Map</button>
+        <button id="viewList" role="tab" aria-selected="false">List</button>
+      </div>
+    </div>
+    <div id="filterPanel" class="filter-panel" hidden>
+      <div class="chip-row" id="riskFilters"></div>
+      <div class="chip-row scroll" id="typeFilters"></div>
+      <button id="clearFilters" class="link-btn">Clear filters</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="mapView" class="view">
+      <div id="map"></div>
+      <div id="emptyHint" class="empty-hint" hidden>
+        <div class="empty-icon">📍</div>
+        <strong>No spots yet</strong>
+        <span>Press and hold on the map to drop your first pin, or tap <b>+ Add Spot</b>.</span>
+      </div>
+      <div id="noMatch" class="toast-hint" hidden>No spots match your filters</div>
+      <div class="map-fabs">
+        <button id="layerBtn" class="fab small" aria-label="Change map layer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>
+          <span id="layerLabel" class="fab-label">Dark</span>
+        </button>
+        <button id="locateBtn" class="fab" aria-label="My location">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
+        </button>
+      </div>
+      <button id="addBtn" class="add-btn"><span>+</span> Add Spot</button>
+
+      <!-- Placement mode controls -->
+      <div id="placeBar" class="place-bar" hidden>
+        <div class="place-title" id="placeTitle">Drag the pin to the exact spot</div>
+        <div class="place-actions">
+          <button id="placeCancel" class="btn ghost">Cancel</button>
+          <button id="placeGps" class="btn ghost">Use GPS</button>
+          <button id="placeOk" class="btn primary">Confirm</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="listView" class="view" hidden>
+      <div id="list" class="list"></div>
+      <div id="listEmpty" class="list-empty" hidden></div>
+    </section>
+  </main>
+
+  <!-- Spot detail bottom sheet -->
+  <div id="sheetBackdrop" class="backdrop" hidden></div>
+  <aside id="sheet" class="sheet" aria-hidden="true">
+    <div class="sheet-handle" id="sheetHandle"><span></span></div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </aside>
+
+  <!-- Add / edit form -->
+  <div id="formWrap" class="form-wrap" hidden>
+    <form id="spotForm" class="form" novalidate>
+      <header class="form-head">
+        <button type="button" id="formCancel" class="btn ghost">Cancel</button>
+        <h2 id="formTitle">New spot</h2>
+        <button type="submit" id="formSave" class="btn primary">Save</button>
+      </header>
+      <div class="form-body">
+        <label class="field">
+          <span class="field-label">Spot name</span>
+          <input id="fName" type="text" maxlength="120" placeholder="e.g. Florentin back wall" autocomplete="off">
+        </label>
+
+        <div class="field">
+          <span class="field-label">Location</span>
+          <div class="coords-row">
+            <code id="fCoords">—</code>
+            <button type="button" id="fMovePin" class="btn ghost sm">Move pin</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Photos</span>
+          <div class="photo-grid" id="fPhotos">
+            <label class="photo-add" id="photoAdd">
+              <input id="fFile" type="file" accept="image/*" multiple>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              <span>Add</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Spot type</span>
+          <div class="chip-row wrap" id="fType"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Risk level</span>
+          <div class="risk-seg" id="fRisk"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Best time to go</span>
+          <div class="chip-row wrap" id="fTime"></div>
+          <input id="fTimeNote" type="text" maxlength="80" placeholder="Optional note, e.g. after 2am, weekdays only" autocomplete="off">
+        </div>
+
+        <label class="field">
+          <span class="field-label">Notes</span>
+          <textarea id="fNotes" rows="5" maxlength="5000" placeholder="Access, cameras, security, surface texture, buff history…"></textarea>
+        </label>
+      </div>
+    </form>
+  </div>
+
+  <!-- Fullscreen photo viewer -->
+  <div id="viewer" class="viewer" hidden>
+    <div class="viewer-track" id="viewerTrack"></div>
+    <div class="viewer-top">
+      <span id="viewerCount"></span>
+      <button id="viewerClose" class="icon-btn" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+</div>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
