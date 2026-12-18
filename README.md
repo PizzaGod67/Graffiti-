@@ -20,7 +20,7 @@ No login is built in: put it behind your hosting platform's private sign-in.
 In the Droplet's web console (or over SSH):
 
 ```bash
-sudo git clone https://github.com/<you>/spotbook.git /opt/spotbook
+sudo git clone https://github.com/PizzaGod67/Graffiti-.git /opt/spotbook
 sudo bash /opt/spotbook/deploy/setup.sh            # or: ... setup.sh your.domain.com
 ```
 
