@@ -7,6 +7,7 @@ const multer = require('multer');
 const Database = require('better-sqlite3');
 
 const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -187,4 +188,4 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: err.message || 'Server error' });
 });
 
-app.listen(PORT, () => console.log(`Spotbook running on http://localhost:${PORT} (data: ${DATA_DIR})`));
+app.listen(PORT, HOST, () => console.log(`Spotbook running on http://${HOST}:${PORT} (data: ${DATA_DIR})`));
